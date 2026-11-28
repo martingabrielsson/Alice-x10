@@ -155,6 +155,19 @@
   .fc-btns .btn { margin: 0; width: auto; flex: 1; font-size: 17px; padding: 14px 6px; }
   @media (prefers-reduced-motion: reduce) { .fc-card { transition: none; } }
 
+  /* rainbow times table */
+  #rainbow { --n1:#f6c9a8; --n2:#f7cf4a; --n3:#dfe39a; --n4:#5b88d6; --n5:#a9b0dc; --n6:#5b88d6; --n7:#dfe39a; --n8:#f7cf4a; --n9:#f6c9a8; --n10:#e090a6; --n11:#f6c9a8; --n12:#f7cf4a; --rb-line: #8d98b3; }
+  .rb-board { border: 3px solid var(--rb-line); border-radius: 8px; overflow: hidden; background: var(--rb-line); }
+  .rb-grid { display: grid; grid-template-columns: repeat(13, 1fr); gap: 1px; background: var(--rb-line); }
+  .rb-grid > * { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: clamp(.62rem, 3vw, 1.2rem); border: 0; padding: 0; margin: 0; font-family: inherit; color: #1d2433; user-select: none; }
+  .rb-head { background: var(--c); }
+  .rb-corner { background: #f7cf4a; }
+  .rb-cell { background: #262c44; color: var(--ink) !important; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .rb-cell.diag { background: #5b88d6; color: #1d2433 !important; }
+  .rb-cell.rowcol { background: #4a4620; }
+  .rb-cell.sel { outline: 2px solid #fff; outline-offset: -2px; position: relative; z-index: 2; background: #343a4a; }
+  .rb-cell.diag.sel { background: #5b88d6; }
+
   /* gallery (tap the logo) */
   #gal { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; border-radius: 20px; background: var(--card); }
   #gal::-webkit-scrollbar { display: none; }
@@ -203,6 +216,7 @@
   </div>
   <button class="btn" id="h-daily">⚡ Dagens träning</button>
   <button class="btn orange" id="h-diag">🔍 Hitta vad jag kan</button>
+  <button class="btn pink" data-go="rainbow">🌈 Regnbågens Gångertabell</button>
   <button class="btn green" id="h-tables">📚 Mina tabeller</button>
   <button class="btn blue" id="h-practice">✏️ Öva</button>
   <button class="btn green" id="h-fc">🗂️ Flash cards</button>
@@ -222,6 +236,13 @@
     <div class="helptip">💡 Svara snabbt när du vet svaret – då räknas talet som kunnat. Behöver du hjälp finns en ledtråd.</div>
   </details>
   <div style="text-align:center"><button class="btn ghost small" id="h-mute"></button> <button class="btn ghost small" id="h-sync">☁️ Synk &amp; kopia</button></div>
+</div>
+
+<!-- RAINBOW TIMES TABLE -->
+<div id="rainbow" class="screen">
+  <div class="topbar"><button class="btn small ghost" data-go="home">← Hem</button></div>
+  <h2>Regnbågens Gångertabell</h2>
+  <div class="rb-board"><div class="rb-grid" id="rb-grid" role="grid" aria-label="Gångertabell 1 till 12"></div></div>
 </div>
 
 <!-- MY TABLES -->
@@ -1301,6 +1322,36 @@ function askReset(all) {
 }
 $('rs-progress').onclick = () => askReset(false);
 $('rs-all').onclick = () => askReset(true);
+
+/* ---------- Regnbågens Gångertabell: 12x12 table, tap a number to light up its row and column ---------- */
+(function () {
+  const grid = $('rb-grid'), cells = {};
+  const mk = (cls, txt) => { const e = document.createElement(cls === 'rb-cell' ? 'button' : 'div'); e.className = cls; e.textContent = txt; if (cls === 'rb-cell') e.type = 'button'; return e; };
+  grid.appendChild(mk('rb-corner', '×'));
+  for (let c = 1; c <= 12; c++) { const h = mk('rb-head', c); h.style.setProperty('--c', `var(--n${c})`); grid.appendChild(h); }
+  for (let r = 1; r <= 12; r++) {
+    const rh = mk('rb-head', r); rh.style.setProperty('--c', `var(--n${r})`); grid.appendChild(rh);
+    for (let c = 1; c <= 12; c++) {
+      const b = mk('rb-cell', r * c); b.dataset.a = r; b.dataset.b = c;
+      b.setAttribute('aria-label', `${r} gånger ${c} är ${r * c}`);
+      if (r === c) b.classList.add('diag');
+      cells[r + ',' + c] = b; grid.appendChild(b);
+    }
+  }
+  let sel = null;
+  function mark(a, b) {
+    for (const k in cells) {
+      const [x, y] = k.split(',').map(Number);
+      cells[k].classList.toggle('rowcol', !!a && ((x === a && y <= b) || (y === b && x <= a)) && !(x === a && y === b));
+      cells[k].classList.toggle('sel', !!a && x === a && y === b);
+    }
+  }
+  grid.addEventListener('click', e => {
+    const t = e.target.closest('.rb-cell'); if (!t) return;
+    const a = +t.dataset.a, b = +t.dataset.b;
+    if (sel && sel[0] === a && sel[1] === b) { sel = null; mark(0, 0); } else { sel = [a, b]; mark(a, b); }
+  });
+})();
 
 /* ---------- picture page (tap the logo on the start screen) ---------- */
 // Put the pictures in the folder gallery/ and write the file names here, in the order they should be shown,
