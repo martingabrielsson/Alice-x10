@@ -168,6 +168,16 @@
   .rb-cell.sel { outline: 2px solid #fff; outline-offset: -2px; position: relative; z-index: 2; background: #343a4a; }
   .rb-cell.diag.sel { background: #5b88d6; }
 
+  #rb-pager { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  #rb-pager::-webkit-scrollbar { display: none; }
+  .rb-slide { flex: 0 0 100%; scroll-snap-align: center; min-width: 0; }
+  .rb-cap { text-align: center; color: var(--muted); font-weight: 700; margin: 0 0 8px; }
+  #rb-dots { display: flex; gap: 8px; justify-content: center; margin: 12px 0; }
+  #rb-dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(246,242,231,.3); display: block; }
+  #rb-dots i.on { background: var(--t2); transform: scale(1.3); }
+  .rb-cell.hid { color: transparent !important; }
+  .rb-cell.hid:active { background: #343a4a; }
+
   /* gallery (tap the logo) */
   #gal { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; border-radius: 20px; background: var(--card); }
   #gal::-webkit-scrollbar { display: none; }
@@ -242,7 +252,11 @@
 <div id="rainbow" class="screen">
   <div class="topbar"><button class="btn small ghost" data-go="home">← Hem</button></div>
   <h2>Regnbågens Gångertabell</h2>
-  <div class="rb-board"><div class="rb-grid" id="rb-grid" role="grid" aria-label="Gångertabell 1 till 12"></div></div>
+  <div id="rb-pager">
+    <div class="rb-slide"><p class="rb-cap">Tryck på ett tal 👆 Swipa för att öva ›</p><div class="rb-board"><div class="rb-grid" id="rb-grid" role="grid" aria-label="Gångertabell 1 till 12"></div></div></div>
+    <div class="rb-slide"><p class="rb-cap">Tryck på en tom ruta för att se svaret</p><div class="rb-board"><div class="rb-grid" id="rb-grid2" role="grid" aria-label="Gångertabell med dolda svar"></div></div></div>
+  </div>
+  <div id="rb-dots"><i class="on"></i><i></i></div>
 </div>
 
 <!-- MY TABLES -->
@@ -668,7 +682,7 @@ function show(id) {
   $(id).classList.add('active'); window.scrollTo(0, 0);
   if (id === 'syncscreen') $('bk-msg').textContent = '';
   if (id === 'progress') $('rs-msg').textContent = '';
-  ({ home: renderHome, tables: renderTables, practice: renderPractice, memsetup: renderMemSetup, fcsetup: renderFcSetup, progress: renderProgress, syncscreen: renderSync, gallery: renderGallery })[id]?.();
+  ({ home: renderHome, tables: renderTables, practice: renderPractice, memsetup: renderMemSetup, fcsetup: renderFcSetup, progress: renderProgress, syncscreen: renderSync, gallery: renderGallery, rainbow: () => window.renderRainbow() })[id]?.();
 }
 document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) show(g.dataset.go); });
 
@@ -1325,20 +1339,25 @@ $('rs-all').onclick = () => askReset(true);
 
 /* ---------- Regnbågens Gångertabell: 12x12 table, tap a number to light up its row and column ---------- */
 (function () {
-  const grid = $('rb-grid'), cells = {};
   const mk = (cls, txt) => { const e = document.createElement(cls === 'rb-cell' ? 'button' : 'div'); e.className = cls; e.textContent = txt; if (cls === 'rb-cell') e.type = 'button'; return e; };
-  grid.appendChild(mk('rb-corner', '×'));
-  for (let c = 1; c <= 12; c++) { const h = mk('rb-head', c); h.style.setProperty('--c', `var(--n${c})`); grid.appendChild(h); }
-  for (let r = 1; r <= 12; r++) {
-    const rh = mk('rb-head', r); rh.style.setProperty('--c', `var(--n${r})`); grid.appendChild(rh);
-    for (let c = 1; c <= 12; c++) {
-      const b = mk('rb-cell', r * c); b.dataset.a = r; b.dataset.b = c;
-      b.setAttribute('aria-label', `${r} gånger ${c} är ${r * c}`);
-      if (r === c) b.classList.add('diag');
-      cells[r + ',' + c] = b; grid.appendChild(b);
+  function build(grid, hidden) {
+    grid.textContent = '';
+    const cells = {};
+    grid.appendChild(mk('rb-corner', '×'));
+    for (let c = 1; c <= 12; c++) { const h = mk('rb-head', c); h.style.setProperty('--c', `var(--n${c})`); grid.appendChild(h); }
+    for (let r = 1; r <= 12; r++) {
+      const rh = mk('rb-head', r); rh.style.setProperty('--c', `var(--n${r})`); grid.appendChild(rh);
+      for (let c = 1; c <= 12; c++) {
+        const b = mk('rb-cell', r * c); b.dataset.a = r; b.dataset.b = c;
+        b.setAttribute('aria-label', `${r} gånger ${c}`);
+        if (r === c) b.classList.add('diag'); else if (hidden) b.classList.add('hid');
+        cells[r + ',' + c] = b; grid.appendChild(b);
+      }
     }
+    return cells;
   }
-  let sel = null;
+  // page 1: tap a number to light up its row and column
+  const cells = build($('rb-grid'), false); let sel = null;
   function mark(a, b) {
     for (const k in cells) {
       const [x, y] = k.split(',').map(Number);
@@ -1346,11 +1365,17 @@ $('rs-all').onclick = () => askReset(true);
       cells[k].classList.toggle('sel', !!a && x === a && y === b);
     }
   }
-  grid.addEventListener('click', e => {
+  $('rb-grid').addEventListener('click', e => {
     const t = e.target.closest('.rb-cell'); if (!t) return;
     const a = +t.dataset.a, b = +t.dataset.b;
     if (sel && sel[0] === a && sel[1] === b) { sel = null; mark(0, 0); } else { sel = [a, b]; mark(a, b); }
   });
+  // page 2: answers are hidden until you tap an empty square; reset every time the page is opened
+  $('rb-grid2').addEventListener('click', e => { const t = e.target.closest('.rb-cell.hid'); if (t) t.classList.remove('hid'); });
+  const pager = $('rb-pager');
+  const dots = () => { const i = Math.round(pager.scrollLeft / (pager.clientWidth || 1)); [...$('rb-dots').children].forEach((d, k) => d.classList.toggle('on', k === i)); };
+  pager.addEventListener('scroll', dots, { passive: true });
+  window.renderRainbow = () => { sel = null; mark(0, 0); build($('rb-grid2'), true); pager.scrollLeft = 0; dots(); };
 })();
 
 /* ---------- picture page (tap the logo on the start screen) ---------- */
