@@ -172,7 +172,8 @@
   #rb-pager::-webkit-scrollbar { display: none; }
   .rb-slide { flex: 0 0 100%; scroll-snap-align: center; min-width: 0; }
   .rb-cap { text-align: center; color: var(--muted); font-weight: 700; margin: 0 0 8px; }
-  #rb-dots { display: flex; gap: 8px; justify-content: center; margin: 12px 0; }
+  #rb-dots { display: flex; gap: 10px; align-items: center; justify-content: center; margin: 12px 0; }
+  #rb-dots .btn { margin: 0; }
   #rb-dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(246,242,231,.3); display: block; }
   #rb-dots i.on { background: var(--t2); transform: scale(1.3); }
   .rb-cell.hid { color: transparent !important; }
@@ -256,7 +257,7 @@
     <div class="rb-slide"><p class="rb-cap">Tryck på ett tal 👆 Swipa för att öva ›</p><div class="rb-board"><div class="rb-grid" id="rb-grid" role="grid" aria-label="Gångertabell 1 till 12"></div></div></div>
     <div class="rb-slide"><p class="rb-cap">Tryck på en tom ruta för att se svaret</p><div class="rb-board"><div class="rb-grid" id="rb-grid2" role="grid" aria-label="Gångertabell med dolda svar"></div></div></div>
   </div>
-  <div id="rb-dots"><i class="on"></i><i></i></div>
+  <div id="rb-dots"><button class="btn small ghost" id="rb-prev" aria-label="Sida 1">‹</button><i class="on"></i><i></i><button class="btn small ghost" id="rb-next" aria-label="Sida 2">›</button></div>
 </div>
 
 <!-- MY TABLES -->
@@ -1373,7 +1374,9 @@ $('rs-all').onclick = () => askReset(true);
   // page 2: answers are hidden until you tap an empty square; reset every time the page is opened
   $('rb-grid2').addEventListener('click', e => { const t = e.target.closest('.rb-cell.hid'); if (t) t.classList.remove('hid'); });
   const pager = $('rb-pager');
-  const dots = () => { const i = Math.round(pager.scrollLeft / (pager.clientWidth || 1)); [...$('rb-dots').children].forEach((d, k) => d.classList.toggle('on', k === i)); };
+  const dots = () => { const i = Math.round(pager.scrollLeft / (pager.clientWidth || 1)); $('rb-dots').querySelectorAll('i').forEach((d, k) => d.classList.toggle('on', k === i)); $('rb-prev').style.visibility = i > 0 ? 'visible' : 'hidden'; $('rb-next').style.visibility = i < 1 ? 'visible' : 'hidden'; };
+  $('rb-prev').onclick = () => pager.scrollTo({ left: 0, behavior: 'smooth' });
+  $('rb-next').onclick = () => pager.scrollTo({ left: pager.clientWidth, behavior: 'smooth' });
   pager.addEventListener('scroll', dots, { passive: true });
   window.renderRainbow = () => { sel = null; mark(0, 0); build($('rb-grid2'), true); pager.scrollLeft = 0; dots(); };
 })();
