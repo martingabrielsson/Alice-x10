@@ -1351,7 +1351,7 @@ $('rs-all').onclick = () => askReset(true);
       for (let c = 1; c <= 12; c++) {
         const b = mk('rb-cell', r * c); b.dataset.a = r; b.dataset.b = c;
         b.setAttribute('aria-label', `${r} gånger ${c}`);
-        if (r === c) b.classList.add('diag'); else if (hidden) b.classList.add('hid');
+        if (r === c) b.classList.add('diag'); if (hidden) b.classList.add('hid');
         cells[r + ',' + c] = b; grid.appendChild(b);
       }
     }
